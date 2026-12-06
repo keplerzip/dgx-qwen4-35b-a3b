@@ -1,0 +1,218 @@
+{
+  "winner": 2,
+  "selection": "xhigh single-stream engine decode median",
+  "profiles": {
+    "3": {
+      "code": {
+        "c1": {
+          "engine_decode_tps_per_request": 142.1,
+          "aggregate_decode_tps": 142.38,
+          "aggregate_output_tps": 139.89,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 81.22,
+          "aggregate_decode_tps": 325.5,
+          "aggregate_output_tps": 312.6,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "chinese": {
+        "c1": {
+          "engine_decode_tps_per_request": 116.25,
+          "aggregate_decode_tps": 116.48,
+          "aggregate_output_tps": 114.9,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 62.92,
+          "aggregate_decode_tps": 252.13,
+          "aggregate_output_tps": 244.76,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "prose": {
+        "c1": {
+          "engine_decode_tps_per_request": 108.88,
+          "aggregate_decode_tps": 109.08,
+          "aggregate_output_tps": 107.64,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 62.73,
+          "aggregate_decode_tps": 251.41,
+          "aggregate_output_tps": 243.71,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "math": {
+        "c1": {
+          "engine_decode_tps_per_request": 156.3,
+          "aggregate_decode_tps": 156.45,
+          "aggregate_output_tps": 155.81,
+          "output_tokens": [
+            1024,
+            1024
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 87.0,
+          "aggregate_decode_tps": 348.36,
+          "aggregate_output_tps": 345.28,
+          "output_tokens": [
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024
+          ]
+        }
+      }
+    },
+    "2": {
+      "code": {
+        "c1": {
+          "engine_decode_tps_per_request": 152.94,
+          "aggregate_decode_tps": 153.24,
+          "aggregate_output_tps": 150.28,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 85.46,
+          "aggregate_decode_tps": 342.48,
+          "aggregate_output_tps": 328.35,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "chinese": {
+        "c1": {
+          "engine_decode_tps_per_request": 119.65,
+          "aggregate_decode_tps": 119.89,
+          "aggregate_output_tps": 118.18,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 64.92,
+          "aggregate_decode_tps": 260.16,
+          "aggregate_output_tps": 252.36,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "prose": {
+        "c1": {
+          "engine_decode_tps_per_request": 119.12,
+          "aggregate_decode_tps": 119.35,
+          "aggregate_output_tps": 117.6,
+          "output_tokens": [
+            512,
+            512
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 63.02,
+          "aggregate_decode_tps": 252.55,
+          "aggregate_output_tps": 244.79,
+          "output_tokens": [
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512,
+            512
+          ]
+        }
+      },
+      "math": {
+        "c1": {
+          "engine_decode_tps_per_request": 160.07,
+          "aggregate_decode_tps": 160.23,
+          "aggregate_output_tps": 159.56,
+          "output_tokens": [
+            1024,
+            1024
+          ]
+        },
+        "c4": {
+          "engine_decode_tps_per_request": 84.95,
+          "aggregate_decode_tps": 340.09,
+          "aggregate_output_tps": 337.19,
+          "output_tokens": [
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024,
+            1024
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+ARG BASE_IMAGE=docker.io/lmsysorg/sglang@sha256:ee7b5f2e97a68a122f172f26bbb6bc76f7f3e505999f302059364fd4d44eefaf
+FROM ${BASE_IMAGE}
+
+RUN sed -i -E 's|https?://ports.ubuntu.com/ubuntu-ports|https://mirrors.aliyun.com/ubuntu-ports|g' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update -o Dir::Etc::sourcelist=sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=1 \
+    && apt-get install -y --no-install-recommends pkg-config ninja-build libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libcurl4-openssl-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src/infernix
+COPY . .
+RUN cmake -S . -B /build-infernix -G Ninja -DCMAKE_BUILD_TYPE=Release \
+       -DCMAKE_CUDA_ARCHITECTURES=121a -DINFERNIX_BUILD_BENCHMARKS=ON \
+    && cmake --build /build-infernix --parallel 3 --target infernix-serve infernix_bench
+
+ENTRYPOINT ["/build-infernix/apps/infernix-serve"]

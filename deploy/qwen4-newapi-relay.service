@@ -1,0 +1,16 @@
+[Unit]
+Description=LAN relay for Qwen4 and New API
+Requires=qwen4.service
+PartOf=qwen4.service
+After=qwen4.service network-online.target
+
+[Service]
+User=qwen4
+WorkingDirectory=/opt/dgx-qwen4-35b-a3b
+ExecStartPre=/usr/bin/mkdir -p /opt/dgx-qwen4-35b-a3b/.relay-runtime
+ExecStart=/usr/sbin/nginx -c /opt/dgx-qwen4-35b-a3b/deploy/newapi-relay.conf -p /opt/dgx-qwen4-35b-a3b/.relay-runtime -g "daemon off;"
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=qwen4.service

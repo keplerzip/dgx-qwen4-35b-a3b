@@ -1,0 +1,21 @@
+[Unit]
+Description=Qwen4-35B-A3B Infernix FastQ on DGX Spark
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=600
+StartLimitBurst=3
+
+[Service]
+User=qwen4
+SupplementaryGroups=docker
+WorkingDirectory=/opt/dgx-qwen4-35b-a3b
+EnvironmentFile=/opt/dgx-qwen4-35b-a3b/qwen4.env
+ExecStart=/opt/dgx-qwen4-35b-a3b/serve-infernix.sh
+ExecStop=-/usr/bin/docker stop --timeout 25 local-qwen4-35b-a3b
+TimeoutStopSec=45
+Restart=on-failure
+RestartSec=12
+
+[Install]
+WantedBy=multi-user.target

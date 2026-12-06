@@ -1,0 +1,6 @@
+{"protocol": "chat", "mode": "json", "usage_field": "prompt_tokens_details.cached_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16852, "cold_seconds": 2.96, "warm_seconds": 0.155, "correct_output": true}
+{"protocol": "chat", "mode": "stream", "usage_field": "prompt_tokens_details.cached_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16852, "cold_seconds": 2.958, "warm_seconds": 0.16, "correct_output": true}
+{"protocol": "responses", "mode": "json", "usage_field": "input_tokens_details.cached_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16855, "cold_seconds": 3.004, "warm_seconds": 0.159, "correct_output": true}
+{"protocol": "responses", "mode": "stream", "usage_field": "input_tokens_details.cached_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16855, "cold_seconds": 2.954, "warm_seconds": 0.16, "correct_output": true}
+{"protocol": "messages", "mode": "json", "usage_field": "cache_read_input_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16852, "cold_seconds": 2.974, "warm_seconds": 0.161, "correct_output": true}
+{"protocol": "messages", "mode": "stream", "usage_field": "cache_read_input_tokens", "cold_cached_tokens": 0, "warm_cached_tokens": 16854, "cold_seconds": 2.997, "warm_seconds": 0.159, "correct_output": true}
