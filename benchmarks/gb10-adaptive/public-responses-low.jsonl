@@ -1,0 +1,4 @@
+{"effort": "low", "status": 200, "content_type": "text/event-stream", "accel_buffering": null}
+{"phase": "reasoning", "events": 12, "first_s": 1.0863413410261273, "span_s": 0.1932600443251431, "max_chars": 68, "median_interval_ms": 18.786711152642965}
+{"phase": "body", "events": 179, "first_s": 1.2997636422514915, "span_s": 3.0972749907523394, "max_chars": 30, "median_interval_ms": 17.208379926159978}
+{"terminal": "response.completed", "last_reasoning_to_body_s": 0.02016225690022111}

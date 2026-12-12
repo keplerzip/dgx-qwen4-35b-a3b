@@ -1,27 +1,31 @@
 # DGX Spark 上的 Qwen4-35B-A3B
 
-用 Infernix 在单台 NVIDIA DGX Spark 上部署 Qwen4-35B-A3B NVFP4 FastQ-RHT16。默认以 `Local-Qwen4-Mini` 提供服务，使用 2 步 MTP、1,048,576 token 单请求上下文和 4 路并发。服务原生提供 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages。
+单台 NVIDIA DGX Spark GB10 运行 RadixArk NVFP4 和 Infernix FastQ-RHT16。默认模型名为 `Local-Qwen4-Mini`，使用自适应 DFlash2，支持 OpenAI Chat Completions、OpenAI Responses 和 Anthropic Messages。
 
 ## 性能实测
 
-| 工作负载 | 2 步单发 | 3 步单发 | 2 步四路聚合 | 3 步四路聚合 |
-|---|---:|---:|---:|---:|
-| 数学推理 `xhigh` | **160.1** | 156.3 | 340.1 | **348.4** |
-| Python 代码 | **152.9** | 142.1 | **342.5** | 325.5 |
-| 中文长文 | **119.7** | 116.3 | **260.2** | 252.1 |
-| 英文叙事 | **119.1** | 108.9 | **252.6** | 251.4 |
+以下数值的单位为生成 token/s。单发综合和四路综合分别取数学、代码、中文和英文四项的几何平均。四路列为四个并发请求的聚合速度。
 
-单位为生成 token/s。两组在同一台 GB10 上以同一份模型、镜像和请求串行测试，每项预热一次并取两轮中位数。单发采用引擎 decode 计时，四路聚合采用 SSE 生成时间窗口。[方法与原始样本](benchmarks/gb10-fastq-mtp/README.md)
+| 配置 | 单发综合 | 数学 | 代码 | 中文 | 英文 | 四路综合 | 四路中文 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 原生产 MTP 2 步 | 130.21 | 160.00 | 134.23 | 128.20 | 104.41 | 289.73 | 292.54 |
+| 新引擎、旧模型 MTP 2 步 | 125.13 | 147.23 | 129.59 | 118.38 | 108.55 | 273.74 | 267.85 |
+| MTP 2 步 | 137.45 | 165.17 | 143.83 | 124.72 | 120.45 | 282.50 | 270.59 |
+| MTP 3 步 | 132.74 | 172.53 | 129.25 | 122.28 | 113.86 | 292.39 | 280.55 |
+| 自适应 MTP | 137.65 | 183.01 | 134.61 | 130.72 | 111.49 | 343.02 | 329.10 |
+| 自适应 MTP + n-gram 31 | 139.47 | 191.93 | 132.36 | 133.36 | 111.68 | 347.25 | 337.10 |
+| DFlash2 固定 3 步 | 130.27 | 186.56 | 122.89 | 115.05 | 109.17 | 284.25 | 263.46 |
+| 自适应 DFlash2 | 141.97 | 217.06 | 138.52 | 121.39 | 111.31 | 319.41 | 286.82 |
 
-采用 2 步作为生产默认配置以优先获得单发速度。正式实例通过了 1,048,502 token 的检索测试。经 New API 的公网复测中，`xhigh` 四路聚合为 344.8 tok/s。带 3 个工具的 Responses 请求首条正文在 1.94 秒到达，206 条正文增量持续推送了 3.52 秒。[生产验证数据](benchmarks/gb10-fastq-mtp/README.md#生产验证)
+本轮优先单发综合速度。自适应 DFlash2 的优势主要来自数学样本，中文和四路吞吐在自适应 MTP + n-gram 31 下更高。每类只有一个短输入，`xhigh` 下最多生成 768 token，包含推理。达到上限的样本不能用于比较完整回答耗时。详见[方法、逐轮结果和线上验证](benchmarks/gb10-adaptive/README.md)。此前的 [MTP 2 步和 3 步测试](benchmarks/gb10-fastq-mtp/README.md)采用了不同负载与统计口径。
 
 ## 配置
 
-- 运行环境为 DGX Spark GB10、ARM64、Ubuntu 24.04 和启用 GPU 的 Docker。构建目标为 CUDA `sm_121a`。
-- GPU 使用 NVFP4 KV，配置预算 3,000,000 token，运行时对齐到 3,000,256。四路共享该池。
-- PLE n-gram 表约 19.1 GiB，驻留在统一内存中。服务启用原生 MTP 和 LM head draft。
-- 主机前缀池为 27 GiB，SSD 快照每 5 分钟保存一次，服务启动时恢复。实际写盘用时和请求等待见[生产验证数据](benchmarks/gb10-fastq-mtp/README.md#生产验证)。
-- 该配置实测占用约 88% 可见统一内存，依据系统的 `MemAvailable` 估算。FastQ 同时使用密集层重量化、专家 W4A4、NVFP4 KV 和 `0.10` 的专家裁剪阈值，可能改变生成轨迹。
+- 单请求上限为 1,048,576 token。4 路共享 NVFP4 KV 池，预算 3,000,000 token，实际对齐到 3,000,256。实测 1,048,505 token 检索成功。
+- PLE 表约 19.1 GiB，常驻内存。额外的 n-gram 草稿默认关闭。FastQ 使用密集层重量化、专家 W4A4 和 NVFP4 KV，可能影响生成轨迹。
+- 主机前缀缓存 21 GiB，视觉预算 131,072 token。三种协议均通过了 15 张 3840×2160 JPEG 的单请求验证。公网请求约 62 MiB，代理需允许相应大小。多图处理仍受图片尺寸、正文长度与可用内存影响。
+- 前缀快照每 360 分钟到期。引擎空闲 60 秒且缓存发生变化时才写盘。写入期间新请求可取消尚未提交的保存，正常停机时写回未保存的变化。升级或切换引擎、模型和草稿模式时请用独立的 `QWEN4_INFERNIX_CACHE_DIR`，保留旧快照便于回退。
+- 要复测自适应 MTP + n-gram 31，可在 `qwen4.env` 中设置 `QWEN4_INFERNIX_SPEC=mtp`、`QWEN4_INFERNIX_DRAFT_TOKENS=auto`、`QWEN4_INFERNIX_NGRAM_DRAFTS=31`，并更换快照目录。
 
 ## 部署
 
@@ -38,9 +42,9 @@ install -d -m 0700 .secrets
 (umask 077; set -o noclobber; printf 'VLLM_API_KEY=%s\n' "$(openssl rand -hex 32)" > .secrets/upstream.env)
 ```
 
-镜像从固定的 Infernix 提交和 ARM64 SGLang 基础镜像构建，系统包从阿里云 Ubuntu Ports 下载。可以用 `QWEN4_BASE_IMAGE` 选择同一镜像摘要的可达镜像站。模型准备脚本从上游下载约 40.3 GiB 的成对 FastQ 模型和 n-gram 文件，并校验 SHA-256。模板从 ModelScope 获取，应用一行兼容补丁，将请求中的 `reasoning_effort=none` 交给模板的 `off` 模式。[构建配方](Dockerfile.gb10) · [模型准备脚本](prepare-model.sh)
+构建脚本固定源码提交和归档 SHA-256，默认 ARM64 SGLang 基础镜像，编译目标为 `sm_121a`，Ubuntu 包来自阿里云。模型脚本从 ModelScope 下载固定版本的主模型和 DFlash2，校验各文件并在 CPU 上转换。建议预留 100 GiB 以上可用空间给模型文件，另留 Docker 和前缀快照空间。已有对应版本的本地源时可设置绝对路径 `QWEN4_TARGET_DIR` 和 `QWEN4_DRAFT_DIR`。脚本拒绝覆盖已有的打包目录。[构建配方](Dockerfile.gb10) · [模型准备脚本](prepare-model.sh)
 
-基准采用本机转换的 RadixArk 权重。上游预打包文件的 SHA-256 与测试文件不同，复测时请记录使用的来源。通过 ModelScope 获取同源 checkpoint 并重建 FastQ 的步骤见[从 RadixArk 转换](benchmarks/gb10-fastq-mtp/README.md#从-radixark-转换)。
+从旧版升级时，先用新的目录打包并核对 `qwen4.env.example`。可通过 `QWEN4_INFERNIX_MODEL_DIR` 指定新目录。启用新版前保存旧镜像 ID、模型目录和配置。systemd 服务的正常停止超时已调整到 140 秒。
 
 前台运行可用以下命令。
 
@@ -81,7 +85,9 @@ sudo systemctl enable --now qwen4-newapi-relay.service
 ## 致谢
 
 - 感谢 **Qwen 团队**发布基础模型，**RadixArk** 使用 **NVIDIA Model Optimizer** 提供 NVFP4 checkpoint 和兼容模板。[Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [RadixArk NVFP4](https://www.modelscope.cn/models/RadixArk/Qwen4-35B-A3B-NVFP4) · [NVIDIA Model Optimizer](https://github.com/NVIDIA/Model-Optimizer)
-- 感谢 **Wallawalla47** 及 Infernix 贡献者、**Neroued** 的 NInfer，以及 **Eugene Kamenev** 的 DGX Spark GB10 移植、FastQ-RHT16 配方和预打包模型。[Infernix](https://github.com/Wallawalla47/Infernix) · [NInfer](https://github.com/Neroued/ninfer) · [本方案构建所用的 DGX Spark 提交](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/90a49a5a0d329b6206ccd728e6a4f7e2a318bff6) · [FastQ 模型](https://huggingface.co/eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix)
+- 感谢 **Wallawalla47** 及 Infernix 贡献者、**Neroued** 的 NInfer，以及 **Eugene Kamenev** 的 DGX Spark GB10 移植、FastQ-RHT16 配方和预打包模型。[Infernix](https://github.com/Wallawalla47/Infernix) · [NInfer](https://github.com/Neroued/ninfer) · [本方案构建所用的 DGX Spark 提交](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/89497340add53dce3b7a9300bfdbf5a8f3453efb) · [FastQ 模型](https://huggingface.co/eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix)
 - 感谢 **SGLang** 提供 ARM64 基础镜像，**QuantumNous/New API** 提供网关，**NGINX** 提供 SSE 代理。[SGLang 镜像](https://hub.docker.com/r/lmsysorg/sglang) · [New API](https://github.com/QuantumNous/new-api) · [NGINX 代理模块](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)
 
-模板补丁的上下文源自 RadixArk checkpoint 中按 Apache-2.0 发布的模板。[许可文本](LICENSES/Apache-2.0.txt)
+- 感谢 **RadixArk** 发布 [Qwen4 DFlash2 草稿模型](https://www.modelscope.cn/models/RadixArk/Qwen4-35B-A3B-Dflash2)，感谢 **KI-Gilde** 提供[图片后前缀缓存修复](https://github.com/AmesianX/infernix-dgx-spark/commit/87bb9ab5875d8ed6063582ec2df7d18958f3ee37)。
+
+引擎补丁包含 Infernix 的 Apache-2.0 源码上下文。模板补丁的上下文源自 RadixArk checkpoint 中按 Apache-2.0 发布的模板。[许可文本](LICENSES/Apache-2.0.txt)

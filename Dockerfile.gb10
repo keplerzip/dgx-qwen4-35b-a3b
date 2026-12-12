@@ -6,10 +6,13 @@ RUN sed -i -E 's|https?://ports.ubuntu.com/ubuntu-ports|https://mirrors.aliyun.c
     && apt-get install -y --no-install-recommends pkg-config ninja-build libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libcurl4-openssl-dev \
     && rm -rf /var/lib/apt/lists/*
 
+ARG INFERNIX_REVISION
+ARG BUILD_JOBS=2
+LABEL org.opencontainers.image.source="https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10" org.opencontainers.image.revision=${INFERNIX_REVISION}
 WORKDIR /src/infernix
 COPY . .
 RUN cmake -S . -B /build-infernix -G Ninja -DCMAKE_BUILD_TYPE=Release \
        -DCMAKE_CUDA_ARCHITECTURES=121a -DINFERNIX_BUILD_BENCHMARKS=ON \
-    && cmake --build /build-infernix --parallel 3 --target infernix-serve infernix_bench
+    && cmake --build /build-infernix --parallel "$BUILD_JOBS" --target infernix-serve
 
 ENTRYPOINT ["/build-infernix/apps/infernix-serve"]

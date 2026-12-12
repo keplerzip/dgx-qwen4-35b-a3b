@@ -2,13 +2,25 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-model_dir="$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ"
+model_dir=${QWEN4_INFERNIX_MODEL_DIR:-$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ}
 image=${QWEN4_INFERNIX_IMAGE:?Set QWEN4_INFERNIX_IMAGE to the pinned FastQ image}
-steps=${QWEN4_INFERNIX_MTP_STEPS:-2}
+steps=${QWEN4_INFERNIX_DRAFT_TOKENS:-${QWEN4_INFERNIX_MTP_STEPS:-2}}
 case "$steps" in
-    2|3) ;;
+    2|3|auto) ;;
     *)
-        printf 'Unsupported FastQ MTP draft width %s\n' "$steps" >&2
+        printf 'Unsupported Infernix draft width %s\n' "$steps" >&2
+        exit 2
+        ;;
+esac
+
+case "${QWEN4_INFERNIX_SPEC:-mtp}" in
+    mtp) draft_args=(--spec mtp) ;;
+    dflash2)
+        [[ -s "$model_dir/qwen4-dflash2.infernix" ]]
+        draft_args=(--spec dflash2 --draft-model /models/qwen4-dflash2.infernix)
+        ;;
+    *)
+        printf 'Unsupported Infernix speculative backend %s\n' "$QWEN4_INFERNIX_SPEC" >&2
         exit 2
         ;;
 esac
@@ -16,11 +28,11 @@ esac
 cache_mount=()
 cache_args=()
 if [[ ${QWEN4_DISK_KV:-0} == 1 ]]; then
-    cache_dir=${QWEN4_INFERNIX_CACHE_DIR:-$root/.disk-kv/nvfp4/infernix}
+    cache_dir=${QWEN4_INFERNIX_CACHE_DIR:-$root/.disk-kv/nvfp4/8949734-dflash2}
     install -d -m 0700 "$cache_dir"
     cache_mount=(--mount "type=bind,source=$cache_dir,target=/prefix-cache")
     cache_args=(--prefix-cache-file /prefix-cache/qwen4.nvfp4.kv
-                --prefix-cache-save-mins "${QWEN4_INFERNIX_CACHE_SAVE_MINS:-5}")
+                --prefix-cache-save-mins "${QWEN4_INFERNIX_CACHE_SAVE_MINS:-360}")
 fi
 
 [[ -s "$model_dir/qwen4.infernix" && -s "$model_dir/qwen4.infernix.ngram" ]]
@@ -37,11 +49,12 @@ exec docker run --rm --init --pull=never --platform linux/arm64 \
     --env-file "$root/.secrets/upstream.env" \
     --env INFERNIX_EXPERTS_ON_GPU=1 --env INFERNIX_TMP_NGRAM_PARALLEL_GATHER=1 \
     --env INFERNIX_DRAFT_EXPERT_PRUNE=0.10 \
+    --env INFERNIX_QWEN4_MAX_PROMPT_VISION_TOKENS \
     --entrypoint /opt/sglang/bin/python3 "$image" /opt/qwen4-launch-infernix.py \
     /models/qwen4.infernix --expert-a4-activations --vision \
-    --spec mtp --draft-tokens "$steps" --lm-head-draft \
+    "${draft_args[@]}" --draft-tokens "$steps" --lm-head-draft \
     --ngram-volume /models/qwen4.infernix.ngram --ngram-residency ram \
-    --ngram-draft-tokens 0 --ngram-min-match 8 --prefill-chunk 16384 \
+    --ngram-draft-tokens "${QWEN4_INFERNIX_NGRAM_DRAFTS:-0}" --ngram-min-match 8 --prefill-chunk 16384 \
     --kv-dtype nvfp4 --kv-capacity "${QWEN4_MAX_TOTAL_TOKENS:-3000000}" \
     --max-context "${QWEN4_CONTEXT_LENGTH:-1048576}" --max-concurrency 4 \
     --host-context-mib "${QWEN4_INFERNIX_HOST_CONTEXT_MIB:-27648}" \

@@ -1,0 +1,28 @@
+--- a/src/models/qwen4_exp/program/prefix/prefix_program.cpp
++++ b/src/models/qwen4_exp/program/prefix/prefix_program.cpp
+@@ -130,7 +130,10 @@
+         device_.synchronize();
+         prefix_->drain();
+         if (!prefix_withdrawal_.empty()) { (void)prefix_->index().withdraw(prefix_withdrawal_); }
+-        if (prefix_->counters().host_write_bytes == prefix_saved_writes_) { return; }
++        if (prefix_->counters().host_write_bytes == prefix_saved_writes_) {
++            prefix_shutdown_save_ = PrefixCachePersistence{.ok = true};
++            return;
++        }
+         // The product may abandon the save (a Ctrl+C during the stop). It counts as running only
+         // from here, so an exit never waits for the Device work above.
+         const PrefixCacheSaveControl& control = options_.prefix_save;
+--- a/src/runtime/engine/engine.cpp
++++ b/src/runtime/engine/engine.cpp
+@@ -465,7 +465,10 @@
+             return;
+         }
+         const Result& saved = *result;
+-        if (saved.ok) {
++        if (saved.ok && saved.bytes == 0) {
++            runtime::publish_diagnostic(options.diagnostic_observer, DiagnosticLevel::Info,
++                                        "prefix cache unchanged; no shutdown write needed");
++        } else if (saved.ok) {
+             runtime::publish_diagnostic(options.diagnostic_observer, DiagnosticLevel::Info,
+                                         "prefix cache saved: %llu blocks, %llu snapshots, "
+                                         "%.1f MiB in %.1f s",

@@ -1,0 +1,2 @@
+{"size": [3840, 2160], "images": 15, "expected": [7, 2, 8, 5, 3, 1, 6, 4, 0, 9, 14, 11, 13, 10, 12]}
+{"protocol": "responses", "image_count": 15, "request_bytes": 65278676, "effort": "xhigh", "status": 200, "text": "7, 2, 8, 5, 3, 1, 6, 4, 0, 9, 14, 11, 13, 10, 12", "prompt_tokens": 122482, "terminal": "response.completed", "sse_events": 73, "all_digits_correct": true, "seconds": 80.137}

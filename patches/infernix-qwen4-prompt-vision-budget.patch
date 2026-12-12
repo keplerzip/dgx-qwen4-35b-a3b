@@ -1,0 +1,35 @@
+--- a/src/models/qwen3_5/frontend/frontend.cpp
++++ b/src/models/qwen3_5/frontend/frontend.cpp
+@@ -23,8 +23,10 @@
+ #include <array>
+ #include <chrono>
+ #include <cctype>
++#include <charconv>
+ #include <cstddef>
+ #include <cstdint>
++#include <cstdlib>
+ #include <limits>
+ #include <fstream>
+ #include <memory>
+@@ -642,8 +644,19 @@
+         if (options.max_context == 0) {
+             throw std::invalid_argument("frontend max_context must be nonzero");
+         }
+-        const std::uint64_t vision_tokens =
+-            std::min<std::uint64_t>(options.max_context, kMaximumPromptVisionTokens);
++        std::uint64_t prompt_vision_limit = kMaximumPromptVisionTokens;
++        if (vision_enabled && options.architecture == Architecture::Qwen4Exp) {
++            if (const char* configured = std::getenv("INFERNIX_QWEN4_MAX_PROMPT_VISION_TOKENS")) {
++                const std::string_view value(configured);
++                std::uint32_t parsed = 0;
++                const auto [end, ec] = std::from_chars(value.data(), value.data() + value.size(), parsed);
++                if (ec != std::errc{} || end != value.data() + value.size() || parsed == 0) {
++                    throw std::invalid_argument("INFERNIX_QWEN4_MAX_PROMPT_VISION_TOKENS must be a positive integer");
++                }
++                prompt_vision_limit = parsed;
++            }
++        }
++        const std::uint64_t vision_tokens = std::min<std::uint64_t>(options.max_context, prompt_vision_limit);
+         processor.max_vision_tokens = vision_tokens;
+         processor.max_raw_patches   = vision_tokens * kRawPatchesPerVisionToken;
+         if (options.vision_max_merged_tokens != 0) {

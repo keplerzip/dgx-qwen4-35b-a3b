@@ -12,8 +12,8 @@ SupplementaryGroups=docker
 WorkingDirectory=/opt/dgx-qwen4-35b-a3b
 EnvironmentFile=/opt/dgx-qwen4-35b-a3b/qwen4.env
 ExecStart=/opt/dgx-qwen4-35b-a3b/serve-infernix.sh
-ExecStop=-/usr/bin/docker stop --timeout 25 local-qwen4-35b-a3b
-TimeoutStopSec=45
+ExecStop=-/usr/bin/docker stop --timeout 120 local-qwen4-35b-a3b
+TimeoutStopSec=140
 Restart=on-failure
 RestartSec=12
 
