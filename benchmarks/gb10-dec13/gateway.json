@@ -1,0 +1,118 @@
+{
+  "before_last_test": {
+    "cache": {
+      "chat": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16853,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16853,
+          "correct_output": true
+        }
+      },
+      "responses": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16852,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16854,
+          "correct_output": true
+        }
+      },
+      "messages": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16852,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16850,
+          "correct_output": true
+        }
+      }
+    },
+    "responses_xhigh": {
+      "reasoning": {
+        "events": 410,
+        "first_s": 0.2625,
+        "span_s": 7.85227,
+        "max_chars": 68,
+        "median_interval_ms": 18.30919
+      },
+      "body": {
+        "events": 51,
+        "first_s": 8.1923,
+        "span_s": 1.21047,
+        "max_chars": 54,
+        "median_interval_ms": 25.37186
+      }
+    },
+    "completed": true,
+    "from_reasoning_to_body_s": 0.07754
+  },
+  "after_last_test": {
+    "cache": {
+      "chat": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16852,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16855,
+          "correct_output": true
+        }
+      },
+      "responses": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16855,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16849,
+          "correct_output": true
+        }
+      },
+      "messages": {
+        "json": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16853,
+          "correct_output": true
+        },
+        "stream": {
+          "cold_cached_tokens": 0,
+          "warm_cached_tokens": 16853,
+          "correct_output": true
+        }
+      }
+    },
+    "responses_xhigh": {
+      "reasoning": {
+        "events": 623,
+        "first_s": 1.20904,
+        "span_s": 12.94506,
+        "max_chars": 68,
+        "median_interval_ms": 20.46877
+      },
+      "body": {
+        "events": 62,
+        "first_s": 14.26619,
+        "span_s": 1.36593,
+        "max_chars": 52,
+        "median_interval_ms": 24.14403
+      }
+    },
+    "completed": true,
+    "from_reasoning_to_body_s": 0.11209
+  }
+}

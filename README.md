@@ -4,7 +4,7 @@
 
 ## 2026-12-13 单发复测
 
-本轮保留自适应 DFlash2。重启后，固定窗口单发 144.97 token/s，六类完整回答 197.59 token/s，三项中文写作 195.35 token/s，四路混合 205.01 token/s。调低 DFlash2 草稿成本后，完整回答达到 209.88 token/s，但中文首正文从 6.24 秒延后到 8.00 秒，12 次请求累计多等了 8.85 秒。详细数据见[单发、中文、四路混合及引擎交叉验证](benchmarks/gb10-dec13/README.md)。
+10 组候选、317 个计量请求后，保留原版自适应 DFlash2。重启后，固定窗口单发 144.97 token/s，六类完整回答 197.59 token/s，三项中文写作 195.35 token/s，四路混合 205.01 token/s。调低 DFlash2 草稿成本后，完整回答达到 209.88 token/s，但中文首正文从 6.24 秒延后到 8.00 秒，12 次请求累计多等了 8.85 秒。详细数据见[单发、中文、四路混合及引擎交叉验证](benchmarks/gb10-dec13/README.md)。
 
 ## 此前的 768 token 测试
 
@@ -88,7 +88,7 @@ sudo systemctl enable --now qwen4-newapi-relay.service
 
 ## 致谢
 
-- 感谢 **sojufx** 和 **Alssndr0** 分享 [SGLang 优化配方](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/tree/2b4040ac2a0350c902c62c04aca0ff794a99e11d)与[高频词表和验证优化](https://github.com/Alssndr0/qwen4-35b-a3b-spark)，感谢 **jesdga95** 和 **Bonelli Systems** 提供 [Basalt](https://github.com/jesdga95/basalt/commit/ed381d20abdf0fc5a2edab29a1495b9e787f38e5) 与 [Wave 21 补丁](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark/tree/150cbaeb8fb40f01efefd68b883e657899796107)，感谢 **Eugene Kamenev** 提供[新版 GB10 内核](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/4d30f625df7389bafe02d95f844b145b9c379a1c)。
+- 感谢 **sojufx** 和 **Alssndr0** 分享 [SGLang 优化配方](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/tree/2b4040ac2a0350c902c62c04aca0ff794a99e11d)与[高频词表和验证优化](https://github.com/Alssndr0/qwen4-35b-a3b-spark)，感谢 **jesdga95** 和 **Bonelli Systems** 提供 [Basalt](https://github.com/jesdga95/basalt/commit/ed381d20abdf0fc5a2edab29a1495b9e787f38e5) 与 [Wave 21 补丁](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark/tree/150cbaeb8fb40f01efefd68b883e657899796107)，感谢 **Eugene Kamenev** 提供[新版 GB10 内核](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/4d30f625df7389bafe02d95f844b145b9c379a1c)。感谢 **momokokong** 分享[繁体中文 DFlash2 草稿与评测方法](https://github.com/momokokong/Qwen4-35B-A3B-Dflash2-TC-v1)。
 - 感谢 **Qwen 团队**发布基础模型，**RadixArk** 使用 **NVIDIA Model Optimizer** 提供 NVFP4 checkpoint 和兼容模板。[Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) · [RadixArk NVFP4](https://www.modelscope.cn/models/RadixArk/Qwen4-35B-A3B-NVFP4) · [NVIDIA Model Optimizer](https://github.com/NVIDIA/Model-Optimizer)
 - 感谢 **Wallawalla47** 及 Infernix 贡献者、**Neroued** 的 NInfer，以及 **Eugene Kamenev** 的 DGX Spark GB10 移植、FastQ-RHT16 配方和预打包模型。[Infernix](https://github.com/Wallawalla47/Infernix) · [NInfer](https://github.com/Neroued/ninfer) · [本方案构建所用的 DGX Spark 提交](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/89497340add53dce3b7a9300bfdbf5a8f3453efb) · [FastQ 模型](https://huggingface.co/eugene-kamenev/Qwen4-35B-A3B-NVFP4-FastQ-RHT16-Infernix)
 - 感谢 **SGLang** 提供 ARM64 基础镜像，**QuantumNous/New API** 提供网关，**NGINX** 提供 SSE 代理。[SGLang 镜像](https://hub.docker.com/r/lmsysorg/sglang) · [New API](https://github.com/QuantumNous/new-api) · [NGINX 代理模块](https://nginx.org/en/docs/http/ngx_http_proxy_module.html)

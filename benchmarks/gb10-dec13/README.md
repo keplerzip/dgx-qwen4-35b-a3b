@@ -1,6 +1,6 @@
 # 2026-12-13 单台 DGX Spark 上的 Qwen4-35B-A3B 复测
 
-**保留 FastQ-RHT16 和自适应 DFlash2 的原生产配置。** 三次原版测试的固定窗口为 139.99–144.97 token/s。加 n-gram 31 后初筛 142.92、复测 147.30，复测略快，但中文首正文晚了 1.14 秒，四路混合也下降。自适应 MTP 加 n-gram 31 在中文长文、代码和四路混合方面表现较好，完整回答则要等待更久。没有一组在单发、中文和实际等待时间上展现出稳定的综合优势。
+**保留 FastQ-RHT16 和自适应 DFlash2 的原生产配置。** 本轮测试 10 组候选，另测三次原版。原版固定窗口为 139.99–144.97 token/s。加 n-gram 31 后初筛 142.92、复测 147.30，复测略快，但中文首正文晚了 1.14 秒，四路混合也下降。自适应 MTP 加 n-gram 31 在中文长文、代码和四路混合方面表现较好，完整回答则要等待更久。繁体中文草稿在简体中文任务中缩短了首正文等待时间，但完整回答单发速度下降。没有一组在单发、中文和实际等待时间上展现出稳定的综合优势。
 
 本次以单请求解码为主，另外记录中文正文等待时间、完整回答耗时和四路混合吞吐。[原生产版本](https://github.com/keplerzip/dgx-qwen4-35b-a3b/commit/7de7349a67272df6406e4c233a94f948408fb466)在试验前已存档。表内每个配置名都链接到相应的 JSONL。[各任务汇总](performance.json)包含引擎计时、草稿接受率和各阶段的样本数。
 
@@ -16,8 +16,11 @@
 | [DFlash2 成本 0.10](sweep-final-kernel-wide.jsonl) | 141.27 | 209.88 | 200.56 | 8.00 | 14,257 | 71.25 | 204.50 |
 | [DFlash2 + n-gram 31](confirm-kernel-copy.jsonl) | 147.30 | 201.89 | 185.33 | 7.38 | 12,040 | 63.67 | 200.73 |
 | [MTP + n-gram 31](confirm-mtp-copy.jsonl) | 146.09 | 191.55 | 186.82 | 9.13 | 14,581 | 78.40 | 218.43 |
+| [原版 + DFlash2 TC-v1](confirm-tc.jsonl) | 143.90 | 185.55 | 181.12 | 5.64 | 10,631 | 58.37 | 199.32 |
 
 相同输入与温度下，重复运行仍会产生不同推理长度和正文。自适应 DFlash2 成本调到 0.10 后，完整回答的解码速度达到 209.88 token/s，而 12 次合计输出比重启后的原版多 1,999 token，耗时增加 8.85 秒。该配置的固定窗口下降约 2.6%，中文首正文晚约 1.76 秒。用单次高值替代完整表会掩盖这部分等待。
+
+最后的中文草稿 TC-v1 以相同的六类完整请求复测。相比重启后原版，中文首正文由 6.24 秒提前至 5.64 秒，但这 12 个回答共少生成 1,627 个 token，三项中文写作解码速度从 195.35 降至 181.12 token/s。固定窗口的草稿接受率也从 59.1% 降至 58.0%。这组结果不足以说明当前简体中文负载有持续的解码提速。
 
 ## 分任务结果
 
@@ -31,6 +34,7 @@
 | [DFlash2 成本 0.10](sweep-final-kernel-wide.jsonl) | 206.24 | 138.16 | 122.45 | 114.14 |
 | [DFlash2 + n-gram 31](confirm-kernel-copy.jsonl) | 200.66 | 145.72 | 132.19 | 121.79 |
 | [MTP + n-gram 31](confirm-mtp-copy.jsonl) | 182.15 | 152.08 | 140.97 | 116.63 |
+| [原版 + DFlash2 TC-v1](confirm-tc.jsonl) | 204.80 | 135.37 | 131.30 | 117.80 |
 
 完整回答的各任务分别计时。短算术题对解码速度的几何平均与长篇计划有相同权重。比如 DFlash2 加 n-gram 31 在算术上达到 279.50 token/s，三项中文写作却只有 185.33 token/s。为评估这一项的影响，额外去掉算术后计算其余五项，原版重启后为 198.33，DFlash2 加 n-gram 31 为 189.18。主表保留全部六项。
 
@@ -42,6 +46,7 @@
 | [DFlash2 成本 0.10](sweep-final-kernel-wide.jsonl) | 197.88 | 180.10 | 226.38 | 209.02 | 262.12 | 193.36 |
 | [DFlash2 + n-gram 31](confirm-kernel-copy.jsonl) | 190.41 | 199.12 | 167.89 | 191.57 | 279.50 | 198.70 |
 | [MTP + n-gram 31](confirm-mtp-copy.jsonl) | 189.89 | 179.40 | 191.40 | 156.01 | 251.19 | 193.30 |
+| [原版 + DFlash2 TC-v1](confirm-tc.jsonl) | 196.68 | 174.91 | 172.72 | 191.23 | 172.52 | 208.18 |
 
 ## 引擎计时与长输入
 
@@ -55,10 +60,11 @@
 | [DFlash2 成本 0.10](sweep-final-kernel-wide.jsonl) | 140.99 | 208.64 | 53.5% | 71.1% | 12/12 | 169.43 |
 | [DFlash2 + n-gram 31](confirm-kernel-copy.jsonl) | 147.01 | 200.91 | 58.7% | 72.3% | 12/12 | 168.08 |
 | [MTP + n-gram 31](confirm-mtp-copy.jsonl) | 145.81 | 190.91 | 70.2% | 79.5% | 12/12 | 172.39 |
+| [原版 + DFlash2 TC-v1](confirm-tc.jsonl) | 143.63 | 185.05 | 58.0% | 72.8% | 12/12 | 162.64 |
 
-## 九组初筛
+## 首批九组初筛
 
-每组一次固定窗口、一次四路混合、三个中文短回答，每题各一次。按固定窗口和中文短回答两项速度的几何平均选出自适应成本 0.10，再复测固定窗口表现突出的 MTP 与中文首正文较早的 DFlash2 + n-gram。样本少，排名只用来选择下一轮测试对象。
+首批每组一次固定窗口、一次四路混合、三个中文短回答，每题各一次。按固定窗口和中文短回答两项速度的几何平均选出自适应成本 0.10，再复测固定窗口表现突出的 MTP 与中文首正文较早的 DFlash2 + n-gram。样本少，排名只用来选择下一轮测试对象。第十组 TC-v1 直接做完整复测。统计共 317 个非预热请求，包含固定窗口单发 96 个、四路合计 96 个、完整短回答 111 个和长输入 14 个。
 
 | 配置 | 固定窗口 | 中文长文前 512 | 三项中文短回答 | 中文首正文 s | 四路混合 |
 |---|---:|---:|---:|---:|---:|
@@ -72,13 +78,17 @@
 | [RHT16-All + DFlash2](sweep-rht.jsonl) | 138.89 | 120.78 | 191.24 | 6.75 | 194.83 |
 | [RHT16-All + MTP + n-gram 31](sweep-rht-mtp.jsonl) | 134.84 | 128.45 | 169.81 | 5.36 | 218.15 |
 
+## 公网回归
+
+恢复原版后，用 HTTPS 经过 NGINX、New API 和中继复测。Chat Completions、Responses、Messages 的 JSON 和流式请求均返回正确结果。末轮六组首次请求的缓存命中均为 0，重复请求命中 16,849–16,855 token。另用三个函数工具、长填充记录、`xhigh` 和 8,192 token 上限测试 Responses。推理产生 623 个增量，推理结束约 112 毫秒后开始输出正文。正文 62 个增量持续 1.37 秒，收到 `response.completed`。这些检查单列在[脱敏网关记录](gateway.json)，不计入本机速度。1M 上限和 15 张 4K 图片沿用[原版的验证](https://github.com/keplerzip/dgx-qwen4-35b-a3b/tree/7de7349a67272df6406e4c233a94f948408fb466/benchmarks/gb10-adaptive)，本轮未对所有候选跑满这两项。
+
 ## 引擎与适配
 
 - 原版为 [Infernix GB10 8949734](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/89497340add53dce3b7a9300bfdbf5a8f3453efb)，FastQ-RHT16，自适应 DFlash2，额外的 n-gram 草稿关闭。新 Infernix 使用 [Eugene Kamenev 的 4d30f62](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/commit/4d30f625df7389bafe02d95f844b145b9c379a1c)，源码归档 SHA-256 为 `7a437e6ac1c05cd51667fb7e9635a49f9b780ddeeee3087a81089c8cfd3433c3`。两版均应用同一套四个服务补丁。所有 FastQ 对照共用同一主模型、PLE 和模板。RHT16-All 两组按[上游新配方](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/blob/4d30f625df7389bafe02d95f844b145b9c379a1c/docs/gb10/20261210-changelog.md)重新转换主模型。
 - Infernix 均使用 `--draft-tokens auto`、`--kv-dtype nvfp4`、`--kv-capacity 3000000`、`--max-context 1048576`、`--max-concurrency 4`、`--host-context-mib 21504`。带 n-gram 的行使用 `--ngram-draft-tokens 31 --ngram-min-match 8`。DFlash2 的[代价参数](https://github.com/eugene-kamenev/Infernix-dgx-spark-gb10/blob/4d30f625df7389bafe02d95f844b145b9c379a1c/src/models/qwen4_exp/program/program_impl.h#L9364)是环境变量 `INFERNIX_DFLASH_DRAFT_COST`，默认 0.15，另测 0.10 和 0.23。独立的 `INFERNIX_DRAFT_EXPERT_PRUNE` 保持原有 0.10。候选实例不写 SSD 前缀快照。原服务保留 360 分钟间隔及空闲 60 秒再保存的策略。
 - [sojufx 的 SGLang fastest](https://github.com/sojufx/Qwen4-35B-A3B-NVFP4-DGX-Spark-Recipe/tree/2b4040ac2a0350c902c62c04aca0ff794a99e11d)集成了 [Alssndr0](https://github.com/Alssndr0/qwen4-35b-a3b-spark) 的高频词表和验证优化。实测基于 ARM64 SGLang `0.5.24.dev1+gcd1dc28`，MXFP8 dense、输出头与草稿 gate/up，49,152 高频词，阈值 0.11，DFlash2 block 8。为支持本机的 1M 和 300 万 token 池，使用 FP8 KV。作者的 259.1 token/s 来自关闭推理的 400 token 代码样例，普通英文为 119.6 token/s，服务上下文 262K。
 - [Bonelli Systems 的 Wave 21](https://github.com/bonellisystems/Qwen4-35B-A3B-1x-DGX-Spark/tree/150cbaeb8fb40f01efefd68b883e657899796107)补丁应用在 [jesdga95 的 Basalt ed381d20](https://github.com/jesdga95/basalt/commit/ed381d20abdf0fc5a2edab29a1495b9e787f38e5)，用 CUDA 13.4 标准工具链构建。使用本机 RadixArk NVFP4 与 Q8_0 PLE，INT8 KV、DFlash2 8、动态视觉、1M 单路上限、最多 4 路。未验证等效 300 万共享池。作者的 304.7 token/s 为高重复结构化输出，采用不同打包权重和 cubit 编译优化。两组社区对照反映了本机适配后的效果，不能据此否定原作者的成绩。
-
+- 中文草稿对照单独使用 [momokokong 的 DFlash2 TC-v1](https://huggingface.co/momokokong/Qwen4-35B-A3B-Dflash2-TC-v1/tree/ebf05aa89a34623563b950db74524a3b23811bae)。[原作者的实验](https://github.com/momokokong/Qwen4-35B-A3B-Dflash2-TC-v1)以繁体中文为主，并关闭了目标模型的推理。本机保持 `8949734`、原版 FastQ 主模型、PLE、模板、默认自适应成本和 `xhigh`，仅替换草稿，测试简体中文及混合任务。两套草稿均有 81 个相同名称、形状与类型的张量。用 `--source dflash2=/draft --components dflash2 --recipe qwen3_8_flash_next_dflash2` 在 CPU 转换，TC-v1 的原始 safetensors 和本机转换文件 SHA-256 分别为 `52bd6a963f0a958ee312988fe5992b524235eff58135782eb41c2d20dbfad481` 和 `42a7714c22f34ce7e8f57ff6a47952e1ff718bc757ccc306af6db84038407fc3`。
 
 ## 切换对照参数
 
