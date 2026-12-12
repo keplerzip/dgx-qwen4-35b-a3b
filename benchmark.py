@@ -52,7 +52,8 @@ def chat_kwargs(thinking, effort):
     return {"reasoning_effort": effort}
 
 
-def stream(base_url, key, prompt, max_tokens, thinking, barrier, *, effort=None, batch_start=None):
+def stream(base_url, key, prompt, max_tokens, thinking, barrier, *, effort=None, batch_start=None,
+           answer_check=None):
     payload = {
         "model": MODEL,
         "messages": [{"role": "user", "content": prompt}],
@@ -68,6 +69,7 @@ def stream(base_url, key, prompt, max_tokens, thinking, barrier, *, effort=None,
     start = time.perf_counter()
     first = last = usage = finish_reason = first_tokens = None
     first_body = last_body = None
+    body = []
     engine_timings = None
     reasoning_events = body_events = 0
     finished = False
@@ -98,6 +100,8 @@ def stream(base_url, key, prompt, max_tokens, thinking, barrier, *, effort=None,
                     if reasoning:
                         reasoning_events += 1
                     if content:
+                        if answer_check is not None:
+                            body.append(content)
                         body_events += 1
                         last_body = last
                         if first_body is None:
@@ -123,6 +127,7 @@ def stream(base_url, key, prompt, max_tokens, thinking, barrier, *, effort=None,
         "cached_input_tokens": (usage.get("prompt_tokens_details") or {}).get("cached_tokens"),
         "elapsed_s": time.perf_counter() - start,
         "finish_reason": finish_reason,
+        **(answer_check("".join(body)) if answer_check is not None else {}),
     }
 
 
