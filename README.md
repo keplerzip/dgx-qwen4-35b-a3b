@@ -72,7 +72,7 @@ python3 verify-api.py --url http://127.0.0.1:18100 --key-file .secrets/upstream.
 python3 verify-qwen4.py responses --key-file .secrets/upstream.env --effort xhigh
 ```
 
-Responses 请求可用 `reasoning: {"effort":"xhigh","summary":"auto"}`，并为推理和正文留出足够的 `max_output_tokens`。缓存命中分别在三个接口的 `prompt_tokens_details.cached_tokens`、`input_tokens_details.cached_tokens` 和 `cache_read_input_tokens` 返回。
+直连 Infernix 时，Responses 可用 `"reasoning":{"effort":"xhigh"}`，并为推理和正文留出足够的 `max_output_tokens`。缓存命中分别在三个接口的 `prompt_tokens_details.cached_tokens`、`input_tokens_details.cached_tokens` 和 `cache_read_input_tokens` 返回。
 
 ## 接入 New API
 
@@ -84,6 +84,21 @@ Responses 请求可用 `reasoning: {"effort":"xhigh","summary":"auto"}`，并为
 sed "s/^User=qwen4$/User=$(id -un)/" deploy/qwen4-newapi-relay.service | sudo tee /etc/systemd/system/qwen4-newapi-relay.service >/dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable --now qwen4-newapi-relay.service
+```
+
+### 避免 Infernix 的摘要占位提示
+
+Infernix 在收到 `reasoning.summary` 后会填入固定的英文提示。若只有 Mini 使用这个渠道，在 New API 的“参数覆盖”中添加下面的操作，并确保请求体透传处于关闭状态。已有其他操作时，将新操作追加到 `operations`，保留现有规则。
+
+```json
+{"operations":[{"mode":"delete","path":"reasoning.summary"}]}
+```
+
+这个规则保留 `reasoning.effort` 和 `response.reasoning_text.delta`。真正的摘要仍不可用，只展示摘要的客户端可能看不到思考过程。不要将原始推理当作摘要。要回退，只移除上面这条操作。通过网关运行下面的命令，检查省略摘要、`auto`、`concise` 和 `detailed` 四种请求的流式与非流式结果。脚本只记录事件计数和校验结果。
+
+```bash
+python3 verify-summary.py --url "$GATEWAY_URL" --key-file "$GATEWAY_KEY_FILE"
+python3 verify-qwen4.py responses --effort xhigh --require-no-placeholder --url "$GATEWAY_URL" --key-file "$GATEWAY_KEY_FILE"
 ```
 
 ## 致谢

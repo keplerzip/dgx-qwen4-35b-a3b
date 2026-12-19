@@ -15,6 +15,8 @@ def main():
     parser.add_argument("action", choices=("context", "responses", "disk-prefix"))
     parser.add_argument("--url", default="http://127.0.0.1:18100")
     parser.add_argument("--key-file", type=Path)
+    parser.add_argument("--require-no-placeholder", action="store_true",
+                        help="fail if Infernix returns its unsupported summary notice")
     parser.add_argument("--effort", choices=("low", "high", "xhigh"), default="xhigh")
     parser.add_argument("--responses-context", action="store_true",
                         help="use the Responses API tokenizer and generation for the context check")
@@ -124,7 +126,10 @@ def main():
                "input": [{"role": "user", "content": ledger}, {"role": "user", "content":
                          "Write a 300-word article explaining how a small team can preserve its technical knowledge. "
                          "The routine system snapshots are filler and need no analysis. Do not call a tool."}]}
-    events = {"reasoning": [], "body": []}
+    events = {"reasoning": [], "summary": [], "body": []}
+    unsupported = "Reasoning summary is not supported. (Infernix: OpenAI Responses API)"
+    placeholder = False
+    summary_tail = ""
     terminal = None
     started = time.perf_counter()
     with send("/v1/responses", payload, timeout=300) as response:
@@ -134,13 +139,19 @@ def main():
         for line in response:
             if not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
                 continue
+            placeholder |= unsupported.encode() in line
             event = json.loads(line[5:])
             event_type = event.get("type", "")
             delta = event.get("delta")
             if isinstance(delta, str) and delta:
                 elapsed = time.perf_counter() - started
-                if event_type in ("response.reasoning_text.delta", "response.reasoning_summary_text.delta"):
+                if event_type == "response.reasoning_text.delta":
                     events["reasoning"].append((elapsed, len(delta)))
+                elif event_type == "response.reasoning_summary_text.delta":
+                    events["summary"].append((elapsed, len(delta)))
+                    summary_tail += delta
+                    placeholder |= unsupported in summary_tail
+                    summary_tail = summary_tail[-len(unsupported):]
                 elif event_type == "response.output_text.delta":
                     events["body"].append((elapsed, len(delta)))
             if event_type in ("response.completed", "response.incomplete", "response.failed", "error"):
@@ -153,8 +164,10 @@ def main():
                           "max_chars": max((row[1] for row in rows), default=0),
                           "median_interval_ms": statistics.median(intervals) if intervals else None}))
     gap = events["body"][0][0] - events["reasoning"][-1][0] if events["body"] and events["reasoning"] else None
-    print(json.dumps({"terminal": terminal, "last_reasoning_to_body_s": gap}))
-    return int(terminal != "response.completed" or not events["reasoning"] or len(events["body"]) < 2 or
+    print(json.dumps({"terminal": terminal, "last_reasoning_to_body_s": gap,
+                      "unsupported_summary": placeholder}))
+    return int((args.require_no_placeholder and placeholder) or terminal != "response.completed" or
+               not (events["reasoning"] or (events["summary"] and not placeholder)) or len(events["body"]) < 2 or
                events["body"][-1][0] - events["body"][0][0] < 0.1)
 
 
