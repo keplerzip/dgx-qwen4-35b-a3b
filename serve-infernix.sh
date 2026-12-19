@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-model_dir=${QWEN4_INFERNIX_MODEL_DIR:-$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ}
+model_dir=${QWEN4_INFERNIX_MODEL_DIR:-$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ-IncoAI}
 image=${QWEN4_INFERNIX_IMAGE:?Set QWEN4_INFERNIX_IMAGE to the pinned FastQ image}
 steps=${QWEN4_INFERNIX_DRAFT_TOKENS:-${QWEN4_INFERNIX_MTP_STEPS:-2}}
 case "$steps" in
@@ -28,7 +28,7 @@ esac
 cache_mount=()
 cache_args=()
 if [[ ${QWEN4_DISK_KV:-0} == 1 ]]; then
-    cache_dir=${QWEN4_INFERNIX_CACHE_DIR:-$root/.disk-kv/nvfp4/8949734-dflash2}
+    cache_dir=${QWEN4_INFERNIX_CACHE_DIR:-$root/.disk-kv/nvfp4/9891ac7-incoai-4k}
     install -d -m 0700 "$cache_dir"
     cache_mount=(--mount "type=bind,source=$cache_dir,target=/prefix-cache")
     cache_args=(--prefix-cache-file /prefix-cache/qwen4.nvfp4.kv
@@ -54,7 +54,7 @@ exec docker run --rm --init --pull=never --platform linux/arm64 \
     /models/qwen4.infernix --expert-a4-activations --vision \
     "${draft_args[@]}" --draft-tokens "$steps" --lm-head-draft \
     --ngram-volume /models/qwen4.infernix.ngram --ngram-residency ram \
-    --ngram-draft-tokens "${QWEN4_INFERNIX_NGRAM_DRAFTS:-0}" --ngram-min-match 8 --prefill-chunk 16384 \
+    --ngram-draft-tokens "${QWEN4_INFERNIX_NGRAM_DRAFTS:-0}" --ngram-min-match 8 --prefill-chunk "${QWEN4_INFERNIX_PREFILL_CHUNK:-16384}" \
     --kv-dtype nvfp4 --kv-capacity "${QWEN4_MAX_TOTAL_TOKENS:-3000000}" \
     --max-context "${QWEN4_CONTEXT_LENGTH:-1048576}" --max-concurrency 4 \
     --host-context-mib "${QWEN4_INFERNIX_HOST_CONTEXT_MIB:-27648}" \

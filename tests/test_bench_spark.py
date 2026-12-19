@@ -62,6 +62,10 @@ class TestBenchmark(unittest.TestCase):
             row("window", 90, "a"), row("window", 110, "a"), row("window", 225, "b"),
             row("mixed", 300, "a", "b", "c", "d"),
         ]
+        for cached, ttft in [(0, 3.4), (500, 2.1), (19990, 0.04), (None, 1.0)]:
+            sample = row("long", 150, "ledger")
+            sample["samples"][0].update(cached_input_tokens=cached, prompt_tokens=20000, ttft_s=ttft)
+            rows.append(sample)
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "samples.jsonl"
             path.write_text("".join(json.dumps(r) + "\n" for r in rows))
@@ -74,6 +78,10 @@ class TestBenchmark(unittest.TestCase):
         self.assertEqual(report["mixed"]["total_tokens"], 2048)
         self.assertEqual(report["mixed"]["total_elapsed_s"], 2)
         self.assertNotIn("engine_tps", report["mixed"])
+        self.assertEqual(report["long"]["cold_n"], 1)
+        self.assertEqual(report["long"]["warm_n"], 1)
+        self.assertEqual(report["long"]["cold_ttft_s"], 3.4)
+        self.assertEqual(report["long"]["warm_ttft_s"], 0.04)
 
 
 if __name__ == "__main__":

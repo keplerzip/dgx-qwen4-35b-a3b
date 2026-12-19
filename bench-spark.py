@@ -100,6 +100,14 @@ def report(path):
         result["total_tokens"] = sum(s["output_tokens"] for s in samples)
         timed = sub if phase == "mixed" else samples
         result["total_elapsed_s"] = round(sum(r["elapsed_s"] for r in timed), 3)
+        if phase == "long":
+            for state, hits in (("cold", False), ("warm", True)):
+                group = [s for s in samples if s.get("cached_input_tokens") is not None and
+                         ((s["cached_input_tokens"] >= 0.95 * s["prompt_tokens"]) if hits
+                          else s["cached_input_tokens"] <= 64)]
+                if group:
+                    result[state + "_ttft_s"] = round(statistics.median(s["ttft_s"] for s in group), 3)
+                    result[state + "_n"] = len(group)
         if phase != "mixed" and all((s["engine_timings"] or {}).get("predicted_per_second") for s in samples):
             engine = [s["engine_timings"] for s in samples]
             medians = [
@@ -134,6 +142,7 @@ def main():
     parser.add_argument("--window", type=int, default=2)
     parser.add_argument("--answer", type=int, default=2)
     parser.add_argument("--long", type=int, default=2)
+    parser.add_argument("--ledger-tag", help="Prefix the long prompt with the same fresh tag for each candidate")
     parser.add_argument("--cap", type=int, default=512)
     parser.add_argument("--shortlist", action="store_true", help="Use only the three Chinese writing tasks in the answer phase")
     parser.add_argument("--report", type=Path, nargs="+")
@@ -144,6 +153,8 @@ def main():
         return
     if min(args.window, args.answer, args.long) < 0 or args.cap < 32:
         parser.error("Invalid repeat count or output window")
+    if args.ledger_tag:
+        PROMPTS["ledger"] = args.ledger_tag + "\n" + LONG["ledger"]
     key = args.key_file.read_text().strip().removeprefix("VLLM_API_KEY=")
     measure(args, key, "warmup", ["chinese"], 0, 160)
     measure(args, key, "warmup", WINDOW, 0, 96)

@@ -3,17 +3,30 @@
 set -euo pipefail
 umask 077
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-image=${QWEN4_INFERNIX_IMAGE:-local/infernix-gb10:8949734-serving}
-model_dir=${QWEN4_INFERNIX_MODEL_DIR:-$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ}
+image=${QWEN4_INFERNIX_IMAGE:-local/infernix-gb10:9891ac7-serving}
+model_dir=${QWEN4_INFERNIX_MODEL_DIR:-$root/models/RadixArk-Qwen4-35B-A3B-Infernix-FastQ-IncoAI}
 target_dir=${QWEN4_TARGET_DIR:-$root/models/nvfp4-a2dcfef}
-draft_dir=${QWEN4_DRAFT_DIR:-$root/models/dflash2-1601583}
+case "${QWEN4_DFLASH2_SOURCE:-incoai}" in
+    radixark)
+        draft_repo=RadixArk/Qwen4-35B-A3B-Dflash2
+        draft_rev=16015839bf4aeba5744c1e8124d600c957d67210
+        draft_files="$root/dflash2.sha256"
+        ;;
+    incoai)
+        draft_repo=incoai/Qwen4-35B-A3B-DFlash2
+        draft_rev=25f7ea3b722fbbba1b85ec6815f8dbf865a8f90e
+        draft_files="$root/dflash2-incoai.sha256"
+        ;;
+    *) echo "Unknown DFlash2 source" >&2; exit 2 ;;
+esac
+draft_dir=${QWEN4_DRAFT_DIR:-$root/models/dflash2-${draft_rev:0:7}}
 
 download() {
     local dest=$1 repo=$2 rev=$3 manifest=$4 hash file url
     while read -r hash file; do
         if [[ ! -f "$dest/$file" ]]; then
             mkdir -p -- "$(dirname -- "$dest/$file")"
-            url="https://www.modelscope.cn/api/v1/models/RadixArk/$repo/repo?Revision=$rev&FilePath=${file//\//%2F}"
+            url="https://www.modelscope.cn/api/v1/models/$repo/repo?Revision=$rev&FilePath=${file//\//%2F}"
             curl --fail --location --retry 4 --continue-at - --output "$dest/$file.partial" "$url"
             printf '%s  %s\n' "$hash" "$dest/$file.partial" | sha256sum --check --quiet
             mv -- "$dest/$file.partial" "$dest/$file"
@@ -25,8 +38,8 @@ download() {
 
 [[ ! -e "$model_dir" ]] || { echo "Choose a new QWEN4_INFERNIX_MODEL_DIR to avoid overwriting files." >&2; exit 1; }
 docker image inspect "$image" >/dev/null
-download "$target_dir" Qwen4-35B-A3B-NVFP4 a2dcfef2996dde9b62aabec8a3b47b51151c967b "$root/nvfp4.sha256"
-download "$draft_dir" Qwen4-35B-A3B-Dflash2 16015839bf4aeba5744c1e8124d600c957d67210 "$root/dflash2.sha256"
+download "$target_dir" RadixArk/Qwen4-35B-A3B-NVFP4 a2dcfef2996dde9b62aabec8a3b47b51151c967b "$root/nvfp4.sha256"
+download "$draft_dir" "$draft_repo" "$draft_rev" "$draft_files"
 mkdir -p -- "$(dirname -- "$model_dir")"
 stage=$(mktemp -d "$model_dir.XXXXXXXX")
 printf 'Staging artifacts in %s\n' "$stage"
@@ -46,9 +59,18 @@ convert() {
 }
 convert --source dflash2=/draft --components dflash2 --recipe qwen3_8_flash_next_dflash2 \
     --out /out/qwen4-dflash2.infernix
-convert --recipe qwen4_35b_a3b_fastq_rht16 --components text,vision,mtp \
-    --proposal --proposal-rows 131072 --screen-heads --workers "${QWEN4_CONVERT_WORKERS:-3}" \
-    --max-buffered-bytes 8589934592 --name Local-Qwen4-Mini --out /out/qwen4.infernix
+if [[ -n ${QWEN4_REUSE_FASTQ_DIR:-} ]]; then
+    # Only reuse the matching FastQ-RHT16 pair. Do not edit either linked file in place.
+    cmp -- "$QWEN4_REUSE_FASTQ_DIR/chat-template.jinja" "$stage/chat-template.jinja"
+    for file in qwen4.infernix qwen4.infernix.ngram; do
+        [[ -f "$QWEN4_REUSE_FASTQ_DIR/$file" && ! -L "$QWEN4_REUSE_FASTQ_DIR/$file" ]]
+        ln -- "$QWEN4_REUSE_FASTQ_DIR/$file" "$stage/$file"
+    done
+else
+    convert --recipe qwen4_35b_a3b_fastq_rht16 --components text,vision,mtp \
+        --proposal --proposal-rows 131072 --screen-heads --workers "${QWEN4_CONVERT_WORKERS:-3}" \
+        --max-buffered-bytes 8589934592 --name Local-Qwen4-Mini --out /out/qwen4.infernix
+fi
 for f in qwen4.infernix qwen4.infernix.ngram qwen4-dflash2.infernix; do
     [[ -s "$stage/$f" ]] || exit 1
 done
