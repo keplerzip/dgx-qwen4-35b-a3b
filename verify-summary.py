@@ -3,6 +3,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 import time
 from urllib.request import Request, urlopen
@@ -48,16 +49,18 @@ def check(url, key, summary, stream):
     text = "".join(p["text"] for i in items for p in i.get("content", []) if p["type"] == "output_text")
     brief = "".join(p["text"] for i in items for p in i.get("summary", []) if p["type"] == "summary_text")
     unsupported |= UNSUPPORTED in json.dumps(done) or UNSUPPORTED in "".join(deltas["reasoning_summary_text"])
-    match = [raw, brief, text] == ["".join(pieces) for pieces in deltas.values()] if stream else None
+    match = ([raw, brief, text] == ["".join(pieces) for pieces in deltas.values()]) if stream else None
     result = {"requested": summary, "stream": stream, "http": status, "status": done.get("status"),
               "xhigh": (done.get("reasoning") or {}).get("effort") == "xhigh",
               "events": {k: len(v) for k, v in deltas.items()}, "stream_match": match,
               "unsupported_summary": unsupported, "summary_empty": not brief, "reasoning_present": bool(raw),
-              "exact_answer": text.strip() == "117",
+              "exact_answer": text.strip() == "117", "last_number_matches": re.findall(r"\d+", text)[-1:] == ["117"],
               "model_match": done.get("model") == MODEL, "seconds": round(time.monotonic() - start, 3)}
+    result["protocol_ok"] = (status == 200 and result["status"] == "completed" and result["model_match"] and
+                             result["xhigh"] and bool(raw) and bool(text.strip()) and match is not False and
+                             not unsupported)
     print(json.dumps(result), flush=True)
-    return (status == 200 and result["status"] == "completed" and result["model_match"] and
-            result["xhigh"] and bool(raw) and result["exact_answer"] and match is not False and not unsupported)
+    return result["protocol_ok"] and result["exact_answer"]
 
 
 def main():

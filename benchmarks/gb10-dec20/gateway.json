@@ -369,5 +369,19 @@
       "peak_unified_used_pct": 82.53,
       "elapsed_s": 5.51
     }
-  ]
+  ],
+  "followup": {
+    "first_followup": {
+      "cases": 8,
+      "protocol_passed": 8,
+      "exact_answer": 7,
+      "last_number_matches": null
+    },
+    "format_audit": {
+      "cases": 40,
+      "protocol_passed": 40,
+      "exact_answer": 35,
+      "last_number_matches": 40
+    }
+  }
 }

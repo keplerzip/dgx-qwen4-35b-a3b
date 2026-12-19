@@ -51,3 +51,11 @@ class SummaryTests(unittest.TestCase):
     def test_empty_reasoning_or_inconsistent_final(self):
         self.assertFalse(self.probe(raw="")[0])
         self.assertFalse(self.probe(final="88")[0])
+
+    def test_unexpected_format_is_distinct_from_protocol_failure(self):
+        ok, result = self.probe(final="答案为 117。", stream=False)
+        self.assertFalse(ok)
+        self.assertTrue(result["protocol_ok"])
+        self.assertTrue(result["last_number_matches"])
+        self.assertFalse(result["exact_answer"])
+        self.assertFalse(self.probe(final="", stream=False)[1]["protocol_ok"])

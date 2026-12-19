@@ -100,7 +100,7 @@ Infernix 在收到 `reasoning.summary` 后会填入固定的英文提示。若�
 {"operations":[{"mode":"delete","path":"reasoning.summary"}]}
 ```
 
-这个规则保留 `reasoning.effort` 和 `response.reasoning_text.delta`。真正的摘要仍不可用，只展示摘要的客户端可能看不到思考过程。不要将原始推理当作摘要。要回退，只移除上面这条操作。通过网关运行下面的命令，检查省略摘要、`auto`、`concise` 和 `detailed` 四种请求的流式与非流式结果。脚本只记录事件计数和校验结果。
+这个规则保留 `reasoning.effort` 和 `response.reasoning_text.delta`。真正的摘要仍不可用，只展示摘要的客户端可能看不到思考过程。不要将原始推理当作摘要。要回退，只移除上面这条操作。`verify-summary.py` 单独报告协议检查 `protocol_ok` 和算术题的严格格式检查 `exact_answer`，两项都通过时才返回成功。通过网关运行下面的命令，检查省略摘要、`auto`、`concise` 和 `detailed` 四种请求的流式与非流式结果。脚本只记录事件计数和校验结果。
 
 ```bash
 python3 verify-summary.py --url "$GATEWAY_URL" --key-file "$GATEWAY_KEY_FILE"
